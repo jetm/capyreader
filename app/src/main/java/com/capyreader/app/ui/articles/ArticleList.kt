@@ -194,6 +194,7 @@ fun rememberArticleOptions(appPreferences: AppPreferences = koinInject()): Artic
     val imagePreview by options.imagePreview.asState()
     val fontScale by options.fontScale.asState()
     val shortenTitles by options.shortenTitles.asState()
+    val compactMode by options.compactMode.asState()
     val accentColors by appPreferences.accentColors.asState()
 
     return ArticleRowOptions(
@@ -204,5 +205,6 @@ fun rememberArticleOptions(appPreferences: AppPreferences = koinInject()): Artic
         fontScale = fontScale,
         shortenTitles = shortenTitles,
         accentColors = accentColors,
+        compactMode = compactMode,
     )
 }
