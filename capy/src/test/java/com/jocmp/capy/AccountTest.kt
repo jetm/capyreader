@@ -16,6 +16,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
@@ -61,6 +62,7 @@ class AccountTest {
         )
         syncRecords = SyncStatusRecords(account.database)
         coEvery { account.delegate.refresh(any(), any()) }.returns(Result.success(Unit))
+        every { account.delegate.feedErrors }.returns(flowOf(emptyMap()))
     }
 
     @Test

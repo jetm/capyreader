@@ -24,6 +24,7 @@ import com.jocmp.capy.common.sortedByName
 import com.jocmp.capy.common.sortedByTitle
 import com.jocmp.capy.common.transactionWithErrorHandling
 import com.jocmp.capy.common.withIOContext
+import com.jocmp.capy.common.withErrors
 import com.jocmp.capy.db.Database
 import com.jocmp.capy.logging.CapyLog
 import com.jocmp.capy.opml.ImportProgress
@@ -42,6 +43,9 @@ import com.jocmp.feedfinder.FeedFinder
 import com.jocmp.minifluxclient.Miniflux
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
@@ -115,12 +119,15 @@ data class Account(
 
     private val mercuryParser = MercuryParser(ArticleContent(localHttpClient, userAgent, acceptLanguage))
 
-    val taggedFeeds = feedRecords.taggedFeeds().map {
-        it.sortedByTitle()
+    // Read through a flow so a delegate is touched on collection, not at construction.
+    private val feedErrors: Flow<Map<String, String>> = flow { emitAll(delegate.feedErrors) }
+
+    val taggedFeeds = combine(feedRecords.taggedFeeds(), feedErrors) { feeds, errors ->
+        feeds.withErrors(errors).sortedByTitle()
     }
 
-    val allFeeds = feedRecords.feeds().map {
-        it.sortedByTitle()
+    val allFeeds = combine(feedRecords.feeds(), feedErrors) { feeds, errors ->
+        feeds.withErrors(errors).sortedByTitle()
     }
 
     val savedSearches = savedSearchRecords.all().map {
@@ -306,7 +313,9 @@ data class Account(
     }
 
     suspend fun findFeed(feedID: String): Feed? {
-        return feedRecords.find(feedID)
+        val feed = feedRecords.find(feedID) ?: return null
+
+        return feed.copy(errorMessage = feedErrors.first()[feedID])
     }
 
     suspend fun findSavedSearch(savedSearchID: String): SavedSearch? {

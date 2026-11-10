@@ -1,9 +1,14 @@
 package com.jocmp.capy
 
 import com.jocmp.capy.accounts.AddFeedResult
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 import java.time.ZonedDateTime
 
 interface AccountDelegate {
+    /** Sync errors by feed ID, for backends whose server reports them. */
+    val feedErrors: Flow<Map<String, String>> get() = flowOf(emptyMap())
+
     suspend fun refresh(filter: ArticleFilter, cutoffDate: ZonedDateTime? = null): Result<Unit>
 
     suspend fun markRead(articleIDs: List<String>): Result<Unit>

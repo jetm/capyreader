@@ -10,3 +10,9 @@ fun List<Feed>.sortedByTitle() =
     }) {
         it.title
     })
+
+internal fun List<Feed>.withErrors(errors: Map<String, String>): List<Feed> {
+    if (errors.isEmpty()) return this
+
+    return map { feed -> errors[feed.id]?.let { feed.copy(errorMessage = it) } ?: feed }
+}

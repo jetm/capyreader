@@ -18,6 +18,7 @@ import com.jocmp.capy.db.Database
 import com.jocmp.capy.logging.CapyLog
 import com.jocmp.capy.persistence.ArticleRecords
 import com.jocmp.capy.persistence.EnclosureRecords
+import com.jocmp.capy.persistence.FeedErrors
 import com.jocmp.capy.persistence.FeedRecords
 import com.jocmp.capy.persistence.TaggingRecords
 import com.jocmp.minifluxclient.CreateCategoryRequest
@@ -31,6 +32,7 @@ import com.jocmp.minifluxclient.UpdateFeedRequest
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
@@ -44,7 +46,10 @@ internal class MinifluxAccountDelegate(
     private val database: Database,
     private val miniflux: Miniflux,
     private val preferences: AccountPreferences,
+    private val errors: FeedErrors = FeedErrors(),
 ) : AccountDelegate {
+    override val feedErrors: Flow<Map<String, String>> = errors.messages
+
     private val articleRecords = ArticleRecords(database)
     private val enclosureRecords = EnclosureRecords(database)
     private val feedRecords = FeedRecords(database)
@@ -212,6 +217,7 @@ internal class MinifluxAccountDelegate(
             return if (feed != null) {
                 val icons = fetchIcons(listOf(feed))
                 upsertFeed(feed, icons)
+                errors.set(feed.id.toString(), errorMessage(feed))
 
                 val localFeed = feedRecords.find(feed.id.toString())
 
@@ -346,6 +352,10 @@ internal class MinifluxAccountDelegate(
                 upsertFeed(feed, icons)
             }
         }
+
+        errors.replaceAll(
+            feeds.mapNotNull { feed -> errorMessage(feed)?.let { feed.id.toString() to it } }.toMap()
+        )
 
         val feedsToKeep = feeds.map { it.id.toString() }
         database.feedsQueries.deleteAllExcept(feedsToKeep)
@@ -613,6 +623,13 @@ internal class MinifluxAccountDelegate(
         }
     }
 
+    private fun errorMessage(feed: MinifluxFeed): String? {
+        val parsingError = feed.parsing_error_message
+            ?.takeIf { it.isNotBlank() && feed.parsing_error_count >= ERROR_COUNT_THRESHOLD }
+
+        return parsingError ?: DISABLED_MESSAGE.takeIf { feed.disabled }
+    }
+
     private suspend fun findOrCreateCategory(title: String): Long {
         val categories = miniflux.categories().orThrow().body() ?: emptyList()
         val existing = categories.find { it.title == title }
@@ -652,6 +669,10 @@ internal class MinifluxAccountDelegate(
     companion object {
         const val MAX_ENTRY_LIMIT = 250
         const val MAX_ENTRY_IDS_LIMIT = 10_000
+
+        /** Ignore transient parse failures until Miniflux has seen this many in a row. */
+        const val ERROR_COUNT_THRESHOLD = 3
+        const val DISABLED_MESSAGE = "Feed is disabled in Miniflux"
         private const val MAX_CONCURRENT_FETCHES = 4
         private val CHANGED_AFTER_OVERLAP = 5.minutes
     }
