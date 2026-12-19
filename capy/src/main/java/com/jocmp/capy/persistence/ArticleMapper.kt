@@ -52,7 +52,7 @@ internal fun articleMapper(
     )
 }
 
-internal fun listMapper(
+internal fun listMapper(favicons: FeedFavicons): (
     id: String,
     feedID: String?,
     title: String?,
@@ -63,13 +63,13 @@ internal fun listMapper(
     publishedAt: Long?,
     enclosureType: String?,
     feedTitle: String?,
-    faviconURL: String?,
     openInBrowser: Boolean,
     updatedAt: Long?,
     starred: Boolean?,
     read: Boolean?,
-): Article {
-    return articleMapper(
+) -> Article = { id, feedID, title, author, url, summary, imageURL, publishedAt, enclosureType,
+                 feedTitle, openInBrowser, updatedAt, starred, read ->
+    articleMapper(
         id = id,
         feedID = feedID.toString(),
         title = title ?: "",
@@ -88,7 +88,7 @@ internal fun listMapper(
         publishedAt = publishedAt,
         enclosureType = enclosureType,
         feedTitle = feedTitle,
-        faviconURL = faviconURL,
+        faviconURL = favicons[feedID],
         enableStickyContent = false,
         openInBrowser = openInBrowser,
         feedURL = null,

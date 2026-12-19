@@ -28,10 +28,12 @@ import java.time.ZonedDateTime
 class ArticleRecords(
     private val database: Database
 ) {
-    val byStatus = ByArticleStatus(database)
-    val byFeed = ByFeed(database)
-    val bySavedSearch = BySavedSearch(database)
-    val byToday = ByToday(database)
+    private val favicons = FeedFavicons(database)
+
+    val byStatus = ByArticleStatus(database, favicons)
+    val byFeed = ByFeed(database, favicons)
+    val bySavedSearch = BySavedSearch(database, favicons)
+    val byToday = ByToday(database, favicons)
 
     suspend fun find(articleID: String): Article? = withIOContext {
         database.articlesQueries.findBy(

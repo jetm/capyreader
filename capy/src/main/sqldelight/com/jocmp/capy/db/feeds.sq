@@ -13,6 +13,11 @@ LEFT JOIN folders ON taggings.name = folders.name
 GROUP BY feeds.id, taggings.name, folders.expanded
 ORDER BY taggings.name;
 
+faviconURL:
+SELECT favicon_url
+FROM feeds
+WHERE id = :id;
+
 find:
 SELECT *
 FROM feeds

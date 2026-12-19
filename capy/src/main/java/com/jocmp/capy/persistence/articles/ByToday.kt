@@ -6,11 +6,15 @@ import com.jocmp.capy.ArticleStatus
 import com.jocmp.capy.MarkRead
 import com.jocmp.capy.articles.SortOrder
 import com.jocmp.capy.db.Database
+import com.jocmp.capy.persistence.FeedFavicons
 import com.jocmp.capy.persistence.listMapper
 import com.jocmp.capy.persistence.toStatusPair
 import java.time.OffsetDateTime
 
-class ByToday(private val database: Database) {
+class ByToday internal constructor(
+    private val database: Database,
+    private val favicons: FeedFavicons,
+) {
     fun all(
         status: ArticleStatus,
         query: String? = null,
@@ -32,7 +36,7 @@ class ByToday(private val database: Database) {
                 lastUnstarredAt = mapLastUnstarred(starred, since),
                 publishedSince = mapTodayStartDate(since),
                 query = query,
-                mapper = ::listMapper
+                mapper = listMapper(favicons)
             )
         } else {
             queries.allOldestFirst(
@@ -44,7 +48,7 @@ class ByToday(private val database: Database) {
                 lastUnstarredAt = mapLastUnstarred(starred, since),
                 publishedSince = mapTodayStartDate(since),
                 query = query,
-                mapper = ::listMapper
+                mapper = listMapper(favicons)
             )
         }
     }
